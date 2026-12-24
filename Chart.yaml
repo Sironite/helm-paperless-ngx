@@ -1,8 +1,9 @@
 apiVersion: v2
 name: paperless-ngx
-description: Paperless-ngx document archive on Kubernetes — with optional Valkey, Tika, Gotenberg, OIDC login and an encrypted weekly export
+description: Paperless-ngx document archive on Kubernetes — with optional
+  Valkey, Tika, Gotenberg, OIDC login and an encrypted weekly export
 type: application
-version: 0.1.0
+version: 1.0.0
 appVersion: "3.6.3"
 keywords:
   - paperless-ngx
