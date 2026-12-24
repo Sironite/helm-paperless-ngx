@@ -49,7 +49,7 @@ See [`values.yaml.example`](values.yaml.example) for a configuration with every 
   `httpRoute.redirectPaths` redirects it to `/`; use `kubectl exec` and `manage.py` for break-glass access.
 - **Export and restore.** The export CronJob runs `document_exporter` and stores the result in a restic
   repository (encrypted and deduplicated). It runs on the same node as Paperless because the volumes are
-  ReadWriteOnce. Restore with `restic restore latest --target /usr/src/paperless/export` followed by
+  ReadWriteOnce. Restore with `restic restore latest --target /` followed by
   `document_importer ../export` in an empty Paperless of the same version.
 
 ## Values

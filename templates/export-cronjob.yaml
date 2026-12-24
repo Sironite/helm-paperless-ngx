@@ -8,7 +8,7 @@
 # Paperless pod runs (a second pod on the same node may mount them as well).
 #
 # Restore into an empty Paperless of the same version:
-#   restic restore latest --target /usr/src/paperless/export
+#   restic restore latest --target /
 #   document_importer ../export
 apiVersion: batch/v1
 kind: CronJob
