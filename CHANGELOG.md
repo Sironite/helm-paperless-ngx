@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.1](https://github.com/Sironite/helm-paperless-ngx/compare/paperless-ngx-v1.0.0...paperless-ngx-v1.0.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* send a Host header in probes and use the full OIDC discovery URL in the example ([6364b54](https://github.com/Sironite/helm-paperless-ngx/commit/6364b54cab52e58059b3154ca6b74cf51bb54def))
+
 ## 1.0.0 (2026-12-24)
 
 
