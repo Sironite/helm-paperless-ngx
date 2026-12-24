@@ -1,0 +1,48 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+annotations:
+  artifacthub.io/category: integration-delivery
+  artifacthub.io/changes: |
+    - kind: added
+      description: Initial release
+  artifacthub.io/license: Apache-2.0
+  artifacthub.io/links: |
+    - name: Paperless-ngx
+      url: https://docs.paperless-ngx.com
+    - name: Source
+      url: https://github.com/sironite/helm-paperless-ngx
+  artifacthub.io/prerelease: "false"
+apiVersion: v2
+appVersion: 3.6.3
+description: Paperless-ngx document archive on Kubernetes — with optional Valkey,
+  Tika, Gotenberg, OIDC login and an encrypted weekly export
+home: https://docs.paperless-ngx.com
+icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/paperless-ngx.png
+keywords:
+- - paperless-ngx
+- - paperless
+- - documents
+- - ocr
+- - archive
+maintainers:
+- - name: sironite
+  url: https://github.com/sironite
+name: paperless-ngx
+sources:
+- - https://github.com/paperless-ngx/paperless-ngx
+- - https://github.com/sironite/helm-paperless-ngx
+type: application
+version: 1.0.1
+
+...
+files:
+  paperless-ngx-1.0.1.tgz: sha256:23cb905421d962c640011d1b9507624441ed3273361d0573db63228627b9baef
+
+-----BEGIN PGP SIGNATURE-----
+
+wrsEARYKAG0Fgmsth+wJEJGS1fu6+TAiRRQAAAAAABwAIHNhbHRAbm90YXRpb25z
+Lm9wZW5wZ3Bqcy5vcmeyeHb4Yiz4jKbbJVQRUoqQe5ULiKfdYz9Y+5rrEf5gLxYh
+BNxo1ll5fY7SMucbq5GS1fu6+TAiAADNywD+IZTLIzez1MmsNO+Tx/8epYtEI3h5
+yEC7cIrLPGS3rMEA/jmIsL0GsyPlaZa+dYnyWFf+h40z7e8H3ivf4T+RaBAN
+-----END PGP SIGNATURE-----

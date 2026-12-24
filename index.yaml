@@ -15,7 +15,44 @@ entries:
       artifacthub.io/prerelease: "false"
     apiVersion: v2
     appVersion: 3.6.3
-    created: "2026-12-24T20:26:11.004731556Z"
+    created: "2026-12-24T21:00:28.751115606Z"
+    description: Paperless-ngx document archive on Kubernetes — with optional Valkey,
+      Tika, Gotenberg, OIDC login and an encrypted weekly export
+    digest: 23cb905421d962c640011d1b9507624441ed3273361d0573db63228627b9baef
+    home: https://docs.paperless-ngx.com
+    icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/paperless-ngx.png
+    keywords:
+    - paperless-ngx
+    - paperless
+    - documents
+    - ocr
+    - archive
+    maintainers:
+    - name: sironite
+      url: https://github.com/sironite
+    name: paperless-ngx
+    sources:
+    - https://github.com/paperless-ngx/paperless-ngx
+    - https://github.com/sironite/helm-paperless-ngx
+    type: application
+    urls:
+    - https://sironite.github.io/helm-paperless-ngx/paperless-ngx-1.0.1.tgz
+    version: 1.0.1
+  - annotations:
+      artifacthub.io/category: integration-delivery
+      artifacthub.io/changes: |
+        - kind: added
+          description: Initial release
+      artifacthub.io/license: Apache-2.0
+      artifacthub.io/links: |
+        - name: Paperless-ngx
+          url: https://docs.paperless-ngx.com
+        - name: Source
+          url: https://github.com/sironite/helm-paperless-ngx
+      artifacthub.io/prerelease: "false"
+    apiVersion: v2
+    appVersion: 3.6.3
+    created: "2026-12-24T21:00:28.750410984Z"
     description: Paperless-ngx document archive on Kubernetes — with optional Valkey,
       Tika, Gotenberg, OIDC login and an encrypted weekly export
     digest: 88a2498f217c524b7a4583cef49a931f6da3dbbc00f040c43f34f42935b3762c
@@ -38,4 +75,4 @@ entries:
     urls:
     - https://sironite.github.io/helm-paperless-ngx/paperless-ngx-1.0.0.tgz
     version: 1.0.0
-generated: "2026-12-24T20:26:11.003578785Z"
+generated: "2026-12-24T21:00:28.749453024Z"
