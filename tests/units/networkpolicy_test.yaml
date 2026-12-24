@@ -1,0 +1,55 @@
+suite: networkpolicy
+templates:
+  - templates/networkpolicy.yaml
+release:
+  name: paperless
+  namespace: documents
+set:
+  database.host: db.example.svc
+tests:
+  - it: renders nothing by default
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: renders default deny, Paperless and Valkey policies
+    set:
+      networkPolicy.cilium.enabled: true
+      networkPolicy.cilium.database.namespace: postgres
+    asserts:
+      - hasDocuments:
+          count: 3
+      - isKind:
+          of: CiliumNetworkPolicy
+      - equal:
+          path: spec.endpointSelector
+          value: {}
+        documentIndex: 0
+
+  - it: skips default deny on request
+    set:
+      networkPolicy.cilium.enabled: true
+      networkPolicy.cilium.defaultDeny: false
+    asserts:
+      - hasDocuments:
+          count: 2
+
+  - it: limits database egress to the configured namespace
+    documentIndex: 1
+    set:
+      networkPolicy.cilium.enabled: true
+      networkPolicy.cilium.database.namespace: postgres
+      networkPolicy.cilium.database.matchLabels:
+        cnpg.io/cluster: pg
+    asserts:
+      - contains:
+          path: spec.egress
+          content:
+            toEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: postgres
+                  cnpg.io/cluster: pg
+            toPorts:
+              - ports:
+                  - port: "5432"
+                    protocol: TCP

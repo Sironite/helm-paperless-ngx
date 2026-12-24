@@ -1,0 +1,37 @@
+suite: httproute
+templates:
+  - templates/HTTPRoute.yaml
+release:
+  name: paperless
+  namespace: documents
+tests:
+  - it: renders nothing by default
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: redirects /admin and routes the rest to the Service
+    set:
+      httpRoute:
+        enabled: true
+        hostname: paperless.example.com
+        gateway:
+          name: gw
+          namespace: gateway
+          sectionName: https
+    asserts:
+      - equal:
+          path: spec.rules[0].matches[0].path.value
+          value: /admin
+      - equal:
+          path: spec.rules[0].filters[0].type
+          value: RequestRedirect
+      - equal:
+          path: spec.rules[1].backendRefs[0].name
+          value: paperless-paperless-ngx
+
+  - it: requires a hostname
+    set:
+      httpRoute.enabled: true
+    asserts:
+      - failedTemplate: {}

@@ -1,0 +1,134 @@
+suite: paperless
+templates:
+  - templates/paperless.yaml
+release:
+  name: paperless
+  namespace: documents
+set:
+  database.host: db.example.svc
+tests:
+  - it: disables service links so the Service name cannot inject PAPERLESS_PORT
+    documentIndex: 0
+    asserts:
+      - isKind:
+          of: Deployment
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+
+  - it: recreates and runs one replica
+    documentIndex: 0
+    asserts:
+      - equal:
+          path: spec.strategy.type
+          value: Recreate
+      - equal:
+          path: spec.replicas
+          value: 1
+
+  - it: runs rootless
+    documentIndex: 0
+    asserts:
+      - equal:
+          path: spec.template.spec.securityContext.runAsNonRoot
+          value: true
+      - equal:
+          path: spec.template.spec.securityContext.runAsUser
+          value: 1000
+
+  - it: defaults the image tag to appVersion
+    documentIndex: 0
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: ghcr.io/paperless-ngx/paperless-ngx:3.6.3
+
+  - it: uses an explicit image tag
+    documentIndex: 0
+    set:
+      image.tag: 3.6.3-nld
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: ghcr.io/paperless-ngx/paperless-ngx:3.6.3-nld
+
+  - it: sets the PostgreSQL engine explicitly
+    documentIndex: 0
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: PAPERLESS_DBENGINE
+            value: postgresql
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: PAPERLESS_DBHOST
+            value: db.example.svc
+
+  - it: points Paperless at the bundled Valkey
+    documentIndex: 0
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: PAPERLESS_REDIS
+            value: redis://paperless-paperless-ngx-valkey.documents.svc.cluster.local:6379
+
+  - it: enables Tika only when Tika and Gotenberg are both on
+    documentIndex: 0
+    set:
+      tika.enabled: true
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: PAPERLESS_TIKA_ENABLED
+            value: "true"
+
+  - it: enables Tika when Tika and Gotenberg are on
+    documentIndex: 0
+    set:
+      tika.enabled: true
+      gotenberg.enabled: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: PAPERLESS_TIKA_ENABLED
+            value: "true"
+
+  - it: enables OIDC apps and keeps regular login by default
+    documentIndex: 0
+    set:
+      oidc.enabled: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: PAPERLESS_APPS
+            value: allauth.socialaccount.providers.openid_connect
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: PAPERLESS_DISABLE_REGULAR_LOGIN
+            value: "false"
+
+  - it: injects existing secrets through envFrom
+    documentIndex: 0
+    set:
+      existingSecrets:
+        - paperless-db
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].envFrom[0].secretRef.name
+          value: paperless-db
+
+  - it: uses an existing claim instead of creating one
+    documentIndex: 0
+    set:
+      persistence.media.existingClaim: my-media
+    asserts:
+      - equal:
+          path: spec.template.spec.volumes[1].persistentVolumeClaim.claimName
+          value: my-media

@@ -1,0 +1,37 @@
+{{- if .Values.httpRoute.enabled }}
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ include "paperless-ngx.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "paperless-ngx.labels" (dict "ctx" . "component" "paperless") | nindent 4 }}
+spec:
+  hostnames:
+    - {{ required "httpRoute.hostname is required" .Values.httpRoute.hostname }}
+  parentRefs:
+    - name: {{ required "httpRoute.gateway.name is required" .Values.httpRoute.gateway.name }}
+      namespace: {{ required "httpRoute.gateway.namespace is required" .Values.httpRoute.gateway.namespace }}
+      sectionName: {{ required "httpRoute.gateway.sectionName is required" .Values.httpRoute.gateway.sectionName }}
+  rules:
+    {{- range .Values.httpRoute.redirectPaths }}
+    - matches:
+        - path:
+            type: PathPrefix
+            value: {{ . }}
+      filters:
+        - type: RequestRedirect
+          requestRedirect:
+            path:
+              type: ReplaceFullPath
+              replaceFullPath: /
+            statusCode: 302
+    {{- end }}
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: {{ include "paperless-ngx.fullname" . }}
+          port: {{ .Values.service.port }}
+{{- end }}

@@ -1,0 +1,5 @@
+# KSV014: readOnlyRootFilesystem not set.
+# Paperless-ngx runs under s6-overlay and writes to /run, /tmp and its data
+# volumes at startup. Mitigated by: non-root user, all capabilities dropped,
+# no privilege escalation and seccompProfile RuntimeDefault.
+KSV014

@@ -1,0 +1,22 @@
+{{- range $name := list "data" "media" "consume" "export" }}
+{{- $p := index $.Values.persistence $name }}
+{{- if and $p.enabled (not $p.existingClaim) }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "paperless-ngx.fullname" $ }}-{{ $name }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "paperless-ngx.labels" (dict "ctx" $ "component" "paperless") | nindent 4 }}
+spec:
+  accessModes:
+    - ReadWriteOnce
+  {{- if $p.storageClassName }}
+  storageClassName: {{ $p.storageClassName }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ $p.size }}
+{{- end }}
+{{- end }}

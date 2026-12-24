@@ -1,0 +1,120 @@
+{{- if .Values.export.enabled }}
+{{- $fullname := include "paperless-ngx.fullname" . }}
+{{- $ctx := dict "ctx" . "component" "export" }}
+# Weekly full export: document_exporter writes documents and metadata to the
+# export volume, restic then stores an encrypted, deduplicated copy.
+#
+# The volumes are ReadWriteOnce, so the pod must land on the node where the
+# Paperless pod runs (a second pod on the same node may mount them as well).
+#
+# Restore into an empty Paperless of the same version:
+#   restic restore latest --target /usr/src/paperless/export
+#   document_importer ../export
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ $fullname }}-export
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "paperless-ngx.labels" $ctx | nindent 4 }}
+spec:
+  schedule: {{ .Values.export.schedule | quote }}
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      ttlSecondsAfterFinished: 604800
+      template:
+        metadata:
+          labels:
+            {{- include "paperless-ngx.labels" $ctx | nindent 12 }}
+        spec:
+          restartPolicy: Never
+          enableServiceLinks: false
+          securityContext:
+            {{- include "paperless-ngx.podSecurityContext" . | nindent 12 }}
+          affinity:
+            podAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+              - topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels:
+                    {{- include "paperless-ngx.selectorLabels" (dict "ctx" . "component" "paperless") | nindent 20 }}
+          initContainers:
+          - name: export
+            image: {{ include "paperless-ngx.image" . | quote }}
+            imagePullPolicy: {{ .Values.image.pullPolicy }}
+            workingDir: /usr/src/paperless/src
+            command:
+            - python3
+            - manage.py
+            - document_exporter
+            - ../export
+            - --delete
+            - --use-folder-prefix
+            - --no-progress-bar
+            env:
+              {{- include "paperless-ngx.env" . | nindent 14 }}
+            envFrom:
+              {{- include "paperless-ngx.envFrom" . | nindent 14 }}
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop: [ALL]
+            resources:
+              {{- toYaml .Values.export.resources | nindent 14 }}
+            volumeMounts:
+            - name: data
+              mountPath: /usr/src/paperless/data
+            - name: media
+              mountPath: /usr/src/paperless/media
+            - name: export
+              mountPath: /usr/src/paperless/export
+          containers:
+          - name: restic
+            image: "{{ .Values.export.image.repository }}:{{ .Values.export.image.tag }}"
+            imagePullPolicy: {{ .Values.export.image.pullPolicy }}
+            command:
+            - /bin/sh
+            - -ec
+            - |
+              restic cat config >/dev/null 2>&1 || restic init
+              restic backup /usr/src/paperless/export --host paperless --tag weekly
+              restic forget --host paperless --tag weekly --keep-weekly {{ .Values.export.keepWeekly }} --prune
+              restic check
+            env:
+            - name: RESTIC_REPOSITORY
+              value: {{ required "export.repository is required" .Values.export.repository | quote }}
+            - name: RESTIC_CACHE_DIR
+              value: /tmp/restic-cache
+            envFrom:
+            - secretRef:
+                name: {{ required "export.existingSecret is required" .Values.export.existingSecret }}
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop: [ALL]
+            resources:
+              {{- toYaml .Values.export.resources | nindent 14 }}
+            volumeMounts:
+            - name: export
+              mountPath: /usr/src/paperless/export
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+          volumes:
+          - name: data
+            persistentVolumeClaim:
+              claimName: {{ include "paperless-ngx.claimName" (dict "ctx" . "name" "data") }}
+          - name: media
+            persistentVolumeClaim:
+              claimName: {{ include "paperless-ngx.claimName" (dict "ctx" . "name" "media") }}
+          - name: export
+            persistentVolumeClaim:
+              claimName: {{ include "paperless-ngx.claimName" (dict "ctx" . "name" "export") }}
+          - name: tmp
+            emptyDir: {}
+{{- end }}

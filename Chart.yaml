@@ -1,0 +1,32 @@
+apiVersion: v2
+name: paperless-ngx
+description: Paperless-ngx document archive on Kubernetes — with optional Valkey, Tika, Gotenberg, OIDC login and an encrypted weekly export
+type: application
+version: 0.1.0
+appVersion: "3.6.3"
+keywords:
+  - paperless-ngx
+  - paperless
+  - documents
+  - ocr
+  - archive
+icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/paperless-ngx.png
+home: https://docs.paperless-ngx.com
+sources:
+  - https://github.com/paperless-ngx/paperless-ngx
+  - https://github.com/sironite/helm-paperless-ngx
+maintainers:
+  - name: sironite
+    url: https://github.com/sironite
+annotations:
+  artifacthub.io/category: integration-delivery
+  artifacthub.io/license: Apache-2.0
+  artifacthub.io/prerelease: "false"
+  artifacthub.io/links: |
+    - name: Paperless-ngx
+      url: https://docs.paperless-ngx.com
+    - name: Source
+      url: https://github.com/sironite/helm-paperless-ngx
+  artifacthub.io/changes: |
+    - kind: added
+      description: Initial release

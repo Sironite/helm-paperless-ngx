@@ -1,0 +1,607 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+        "config": {
+            "description": "Core Paperless-ngx settings.",
+            "type": "object",
+            "properties": {
+                "behindProxy": {
+                    "description": "Trust `X-Forwarded-Proto` and `X-Forwarded-Host` from the reverse proxy in front of Paperless.",
+                    "type": "boolean"
+                },
+                "ocrLanguage": {
+                    "description": "OCR languages, `+`-separated Tesseract codes (`PAPERLESS_OCR_LANGUAGE`). The default image ships eng, deu, fra, ita and spa only.",
+                    "type": "string"
+                },
+                "taskWorkers": {
+                    "description": "Celery task workers (`PAPERLESS_TASK_WORKERS`).",
+                    "type": "integer"
+                },
+                "threadsPerWorker": {
+                    "description": "Threads per task worker (`PAPERLESS_THREADS_PER_WORKER`).",
+                    "type": "integer"
+                },
+                "timeZone": {
+                    "description": "Time zone (`PAPERLESS_TIME_ZONE`).",
+                    "type": "string"
+                },
+                "url": {
+                    "description": "Public URL, without trailing slash (`PAPERLESS_URL`). Required for CSRF and CORS behind a reverse proxy.",
+                    "type": "string"
+                },
+                "webserverWorkers": {
+                    "description": "Web server workers (`PAPERLESS_WEBSERVER_WORKERS`).",
+                    "type": "integer"
+                }
+            }
+        },
+        "database": {
+            "description": "PostgreSQL connection. Credentials (`PAPERLESS_DBUSER`, `PAPERLESS_DBPASS`) come from `existingSecrets`.",
+            "type": "object",
+            "properties": {
+                "host": {
+                    "description": "Database host (`PAPERLESS_DBHOST`).",
+                    "type": "string"
+                },
+                "name": {
+                    "description": "Database name (`PAPERLESS_DBNAME`).",
+                    "type": "string"
+                },
+                "options": {
+                    "description": "Driver options (`PAPERLESS_DB_OPTIONS`), e.g. `sslmode=require`.",
+                    "type": "string"
+                },
+                "port": {
+                    "description": "Database port (`PAPERLESS_DBPORT`).",
+                    "type": "integer"
+                }
+            }
+        },
+        "existingSecrets": {
+            "description": "Names of existing Secrets whose keys are all injected as environment variables (`envFrom`). Typically `PAPERLESS_SECRET_KEY`, `PAPERLESS_DBUSER`, `PAPERLESS_DBPASS` and the OIDC provider JSON.",
+            "type": "array"
+        },
+        "export": {
+            "description": "Weekly full export (`document_exporter`) pushed to an encrypted restic repository.",
+            "type": "object",
+            "properties": {
+                "enabled": {
+                    "description": "Render the CronJob.",
+                    "type": "boolean"
+                },
+                "existingSecret": {
+                    "description": "Name of an existing Secret with the restic environment: `RESTIC_PASSWORD` plus the S3 credentials (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`).",
+                    "type": "string"
+                },
+                "image": {
+                    "type": "object",
+                    "properties": {
+                        "pullPolicy": {
+                            "description": "Image pull policy.",
+                            "type": "string"
+                        },
+                        "repository": {
+                            "description": "Restic image repository.",
+                            "type": "string"
+                        },
+                        "tag": {
+                            "description": "Restic image tag.",
+                            "type": "string"
+                        }
+                    }
+                },
+                "keepWeekly": {
+                    "description": "Weekly snapshots to keep.",
+                    "type": "integer"
+                },
+                "repository": {
+                    "description": "Restic repository URL, e.g. `s3:https://s3.example.com/bucket/paperless-export`.",
+                    "type": "string"
+                },
+                "resources": {
+                    "description": "Resource requests and limits for the exporter and restic containers.",
+                    "type": "object",
+                    "properties": {
+                        "limits": {
+                            "type": "object",
+                            "properties": {
+                                "memory": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "requests": {
+                            "type": "object",
+                            "properties": {
+                                "cpu": {
+                                    "type": "string"
+                                },
+                                "memory": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                },
+                "schedule": {
+                    "description": "Cron schedule.",
+                    "type": "string"
+                }
+            }
+        },
+        "externalSecrets": {
+            "description": "ExternalSecret resources (External Secrets Operator).",
+            "type": "object",
+            "properties": {
+                "enabled": {
+                    "description": "Render the ExternalSecrets.",
+                    "type": "boolean"
+                },
+                "items": {
+                    "description": "Secrets to create. Each item maps 1Password-style `remoteKey`/`remoteProperty` pairs onto Secret keys. `template` (optional) renders extra keys from the fetched values, e.g. `{\"KEY\": \"{{ .clientId }}\"}`.",
+                    "type": "array"
+                }
+            }
+        },
+        "extraEnv": {
+            "description": "Extra environment variables for the Paperless container, as a list of `name`/`value` pairs.",
+            "type": "array"
+        },
+        "fullnameOverride": {
+            "description": "Override the full resource name prefix.",
+            "type": "string"
+        },
+        "gotenberg": {
+            "description": "Gotenberg, converts Office documents and e-mail to PDF. Needs Tika as well.",
+            "type": "object",
+            "properties": {
+                "enabled": {
+                    "description": "Deploy Gotenberg.",
+                    "type": "boolean"
+                },
+                "image": {
+                    "type": "object",
+                    "properties": {
+                        "pullPolicy": {
+                            "description": "Image pull policy.",
+                            "type": "string"
+                        },
+                        "repository": {
+                            "description": "Image repository.",
+                            "type": "string"
+                        },
+                        "tag": {
+                            "description": "Image tag.",
+                            "type": "string"
+                        }
+                    }
+                },
+                "resources": {
+                    "description": "Resource requests and limits.",
+                    "type": "object",
+                    "properties": {
+                        "limits": {
+                            "type": "object",
+                            "properties": {
+                                "memory": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "requests": {
+                            "type": "object",
+                            "properties": {
+                                "cpu": {
+                                    "type": "string"
+                                },
+                                "memory": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "httpRoute": {
+            "description": "Gateway API HTTPRoute for Paperless.",
+            "type": "object",
+            "properties": {
+                "enabled": {
+                    "description": "Render the HTTPRoute.",
+                    "type": "boolean"
+                },
+                "gateway": {
+                    "description": "Gateway to attach to.",
+                    "type": "object",
+                    "properties": {
+                        "name": {
+                            "description": "Gateway name.",
+                            "type": "string"
+                        },
+                        "namespace": {
+                            "description": "Gateway namespace.",
+                            "type": "string"
+                        },
+                        "sectionName": {
+                            "description": "Listener name (`sectionName`).",
+                            "type": "string"
+                        }
+                    }
+                },
+                "hostname": {
+                    "description": "Hostname served by the route.",
+                    "type": "string"
+                },
+                "redirectPaths": {
+                    "description": "Path prefixes that are redirected to `/` instead of reaching Paperless. `/admin` is not covered by `oidc.disableRegularLogin`, so block it here.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "image": {
+            "description": "Paperless-ngx container image. Use a derived image when you need extra OCR languages in a rootless pod.",
+            "type": "object",
+            "properties": {
+                "pullPolicy": {
+                    "description": "Image pull policy.",
+                    "type": "string"
+                },
+                "repository": {
+                    "description": "Image repository.",
+                    "type": "string"
+                },
+                "tag": {
+                    "description": "Image tag. Defaults to `Chart.appVersion` when empty.",
+                    "type": "string"
+                }
+            }
+        },
+        "nameOverride": {
+            "description": "Override the chart name used in resource names and labels.",
+            "type": "string"
+        },
+        "namespace": {
+            "description": "Create the Namespace (with Pod Security labels) as part of the release.",
+            "type": "object",
+            "properties": {
+                "create": {
+                    "description": "Render the Namespace resource.",
+                    "type": "boolean"
+                },
+                "labels": {
+                    "description": "Extra labels merged onto the Namespace, e.g. a gateway selector label.",
+                    "type": "object"
+                }
+            }
+        },
+        "networkPolicy": {
+            "description": "NetworkPolicy configuration.",
+            "type": "object",
+            "properties": {
+                "cilium": {
+                    "type": "object",
+                    "properties": {
+                        "database": {
+                            "description": "Endpoint labels of the PostgreSQL pods Paperless may reach on port 5432. The namespace label is added from `database.namespace`.",
+                            "type": "object",
+                            "properties": {
+                                "matchLabels": {
+                                    "description": "Labels that select the PostgreSQL pods.",
+                                    "type": "object"
+                                },
+                                "namespace": {
+                                    "description": "Namespace of the PostgreSQL pods.",
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "defaultDeny": {
+                            "description": "Also render a namespace-wide default-deny policy (DNS egress stays open). Turn off when other workloads share the namespace.",
+                            "type": "boolean"
+                        },
+                        "enabled": {
+                            "description": "Render CiliumNetworkPolicy resources (default deny for the namespace plus one policy per workload). Requires [Cilium CNI](https://cilium.io).",
+                            "type": "boolean"
+                        },
+                        "extraEgress": {
+                            "description": "Extra egress rules for the Paperless pod.",
+                            "type": "array"
+                        },
+                        "extraIngress": {
+                            "description": "Extra ingress rules for the Paperless pod.",
+                            "type": "array"
+                        },
+                        "identityProvider": {
+                            "description": "Identity provider (OIDC) Paperless may reach, as a Cilium endpoint selector plus the container port.",
+                            "type": "object",
+                            "properties": {
+                                "matchLabels": {
+                                    "description": "Labels that select the identity provider pods.",
+                                    "type": "object"
+                                },
+                                "namespace": {
+                                    "description": "Namespace of the identity provider pods.",
+                                    "type": "string"
+                                },
+                                "port": {
+                                    "description": "Container port (Cilium enforces after DNAT).",
+                                    "type": "integer"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "oidc": {
+            "description": "OpenID Connect login through django-allauth.",
+            "type": "object",
+            "properties": {
+                "disableRegularLogin": {
+                    "description": "Turn off the username and password form (`PAPERLESS_DISABLE_REGULAR_LOGIN`). Enable only after OIDC login works. Does not cover the Django admin.",
+                    "type": "boolean"
+                },
+                "enabled": {
+                    "description": "Enable the OIDC app (`PAPERLESS_APPS`) and auto sign-up. The provider JSON itself (`PAPERLESS_SOCIALACCOUNT_PROVIDERS`) must come from `existingSecrets` because it holds the client secret.",
+                    "type": "boolean"
+                }
+            }
+        },
+        "persistence": {
+            "description": "Persistent volumes. Mounted at `/usr/src/paperless/{data,media,consume,export}`.",
+            "type": "object",
+            "properties": {
+                "consume": {
+                    "type": "object",
+                    "properties": {
+                        "enabled": {
+                            "description": "Create the PersistentVolumeClaim.",
+                            "type": "boolean"
+                        },
+                        "existingClaim": {
+                            "description": "Use this existing claim instead of creating one.",
+                            "type": "string"
+                        },
+                        "size": {
+                            "description": "Storage size.",
+                            "type": "string"
+                        },
+                        "storageClassName": {
+                            "description": "StorageClass name. Defaults to the cluster default when empty.",
+                            "type": "string"
+                        }
+                    }
+                },
+                "data": {
+                    "type": "object",
+                    "properties": {
+                        "enabled": {
+                            "description": "Create the PersistentVolumeClaim.",
+                            "type": "boolean"
+                        },
+                        "existingClaim": {
+                            "description": "Use this existing claim instead of creating one.",
+                            "type": "string"
+                        },
+                        "size": {
+                            "description": "Storage size.",
+                            "type": "string"
+                        },
+                        "storageClassName": {
+                            "description": "StorageClass name. Defaults to the cluster default when empty.",
+                            "type": "string"
+                        }
+                    }
+                },
+                "export": {
+                    "type": "object",
+                    "properties": {
+                        "enabled": {
+                            "description": "Create the PersistentVolumeClaim. Needed by the export CronJob.",
+                            "type": "boolean"
+                        },
+                        "existingClaim": {
+                            "description": "Use this existing claim instead of creating one.",
+                            "type": "string"
+                        },
+                        "size": {
+                            "description": "Storage size. Must hold a full export of the archive.",
+                            "type": "string"
+                        },
+                        "storageClassName": {
+                            "description": "StorageClass name. Defaults to the cluster default when empty.",
+                            "type": "string"
+                        }
+                    }
+                },
+                "media": {
+                    "type": "object",
+                    "properties": {
+                        "enabled": {
+                            "description": "Create the PersistentVolumeClaim.",
+                            "type": "boolean"
+                        },
+                        "existingClaim": {
+                            "description": "Use this existing claim instead of creating one.",
+                            "type": "string"
+                        },
+                        "size": {
+                            "description": "Storage size.",
+                            "type": "string"
+                        },
+                        "storageClassName": {
+                            "description": "StorageClass name. Defaults to the cluster default when empty.",
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
+        "podSecurity": {
+            "description": "User and group the pod runs as. Paperless runs rootless with a plain UID/GID.",
+            "type": "object",
+            "properties": {
+                "runAsGroup": {
+                    "description": "Run as this group, and use it as fsGroup for the volumes.",
+                    "type": "integer"
+                },
+                "runAsUser": {
+                    "description": "Run as this user.",
+                    "type": "integer"
+                }
+            }
+        },
+        "resources": {
+            "description": "Resource requests and limits for the Paperless container.",
+            "type": "object",
+            "properties": {
+                "limits": {
+                    "type": "object",
+                    "properties": {
+                        "memory": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "requests": {
+                    "type": "object",
+                    "properties": {
+                        "cpu": {
+                            "type": "string"
+                        },
+                        "memory": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
+        "service": {
+            "description": "Kubernetes Service in front of Paperless.",
+            "type": "object",
+            "properties": {
+                "annotations": {
+                    "description": "Annotations merged onto the Service.",
+                    "type": "object"
+                },
+                "port": {
+                    "description": "Service port.",
+                    "type": "integer"
+                },
+                "type": {
+                    "description": "Service type.",
+                    "type": "string"
+                }
+            }
+        },
+        "tika": {
+            "description": "Apache Tika, text extraction for Office documents and e-mail. Needs Gotenberg as well.",
+            "type": "object",
+            "properties": {
+                "enabled": {
+                    "description": "Deploy Tika.",
+                    "type": "boolean"
+                },
+                "image": {
+                    "type": "object",
+                    "properties": {
+                        "pullPolicy": {
+                            "description": "Image pull policy.",
+                            "type": "string"
+                        },
+                        "repository": {
+                            "description": "Image repository.",
+                            "type": "string"
+                        },
+                        "tag": {
+                            "description": "Image tag.",
+                            "type": "string"
+                        }
+                    }
+                },
+                "resources": {
+                    "description": "Resource requests and limits.",
+                    "type": "object",
+                    "properties": {
+                        "limits": {
+                            "type": "object",
+                            "properties": {
+                                "memory": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "requests": {
+                            "type": "object",
+                            "properties": {
+                                "cpu": {
+                                    "type": "string"
+                                },
+                                "memory": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "valkey": {
+            "description": "Valkey (Redis-compatible) task broker, one replica, no persistence.",
+            "type": "object",
+            "properties": {
+                "enabled": {
+                    "description": "Deploy Valkey. When false, point Paperless at your own broker with `extraEnv` (`PAPERLESS_REDIS`).",
+                    "type": "boolean"
+                },
+                "image": {
+                    "type": "object",
+                    "properties": {
+                        "pullPolicy": {
+                            "description": "Image pull policy.",
+                            "type": "string"
+                        },
+                        "repository": {
+                            "description": "Image repository.",
+                            "type": "string"
+                        },
+                        "tag": {
+                            "description": "Image tag.",
+                            "type": "string"
+                        }
+                    }
+                },
+                "resources": {
+                    "description": "Resource requests and limits.",
+                    "type": "object",
+                    "properties": {
+                        "limits": {
+                            "type": "object",
+                            "properties": {
+                                "memory": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "requests": {
+                            "type": "object",
+                            "properties": {
+                                "cpu": {
+                                    "type": "string"
+                                },
+                                "memory": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

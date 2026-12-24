@@ -1,0 +1,34 @@
+suite: namespace
+templates:
+  - templates/namespace.yaml
+release:
+  name: paperless
+  namespace: documents
+tests:
+  - it: enforces baseline PSS and warns on restricted by default
+    asserts:
+      - equal:
+          path: metadata.labels["pod-security.kubernetes.io/enforce"]
+          value: baseline
+      - equal:
+          path: metadata.labels["pod-security.kubernetes.io/warn"]
+          value: restricted
+
+  - it: merges namespace.labels
+    set:
+      namespace.labels:
+        gateway.example.com/app-gateway: "true"
+    asserts:
+      - equal:
+          path: metadata.labels["gateway.example.com/app-gateway"]
+          value: "true"
+      - equal:
+          path: metadata.labels["pod-security.kubernetes.io/enforce"]
+          value: baseline
+
+  - it: renders nothing when namespace.create is false
+    set:
+      namespace.create: false
+    asserts:
+      - hasDocuments:
+          count: 0

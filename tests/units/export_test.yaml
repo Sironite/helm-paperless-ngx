@@ -1,0 +1,33 @@
+suite: export
+templates:
+  - templates/export-cronjob.yaml
+release:
+  name: paperless
+  namespace: documents
+set:
+  database.host: db.example.svc
+tests:
+  - it: renders nothing by default
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: runs on the node of the Paperless pod
+    set:
+      export:
+        enabled: true
+        existingSecret: paperless-export
+        repository: s3:https://s3.example.com/b/p
+    asserts:
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution[0].topologyKey
+          value: kubernetes.io/hostname
+      - equal:
+          path: spec.concurrencyPolicy
+          value: Forbid
+
+  - it: requires a repository and a secret
+    set:
+      export.enabled: true
+    asserts:
+      - failedTemplate: {}

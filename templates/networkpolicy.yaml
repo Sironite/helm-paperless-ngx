@@ -1,0 +1,200 @@
+{{- if .Values.networkPolicy.cilium.enabled }}
+{{- $fullname := include "paperless-ngx.fullname" . }}
+{{- $np := .Values.networkPolicy.cilium }}
+{{- $ns := .Release.Namespace }}
+{{- if $np.defaultDeny }}
+# Namespace-wide default deny: an empty ingress rule denies all ingress, and
+# DNS is the only egress every pod gets. Policies selecting the same pod add
+# up, so the policies below only list what each workload needs on top.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: {{ $fullname }}-default-deny
+  namespace: {{ $ns }}
+spec:
+  endpointSelector: {}
+  ingress:
+  - {}
+  egress:
+  - toEndpoints:
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: kube-system
+        k8s-app: kube-dns
+    toPorts:
+    - ports:
+      - port: "53"
+        protocol: UDP
+      - port: "53"
+        protocol: TCP
+---
+{{- end }}
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: {{ $fullname }}
+  namespace: {{ $ns }}
+spec:
+  endpointSelector:
+    matchLabels:
+      {{- include "paperless-ngx.selectorLabels" (dict "ctx" . "component" "paperless") | nindent 6 }}
+  ingress:
+  # Gateway / ingress controller. Container port, not the Service port.
+  - fromEntities:
+    - cluster
+    toPorts:
+    - ports:
+      - port: "8000"
+        protocol: TCP
+  {{- with $np.extraIngress }}
+  {{- toYaml . | nindent 2 }}
+  {{- end }}
+  egress:
+  {{- if .Values.valkey.enabled }}
+  - toEndpoints:
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: {{ $ns }}
+        {{- include "paperless-ngx.selectorLabels" (dict "ctx" . "component" "valkey") | nindent 8 }}
+    toPorts:
+    - ports:
+      - port: "6379"
+        protocol: TCP
+  {{- end }}
+  {{- if include "paperless-ngx.tikaActive" . }}
+  - toEndpoints:
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: {{ $ns }}
+        {{- include "paperless-ngx.selectorLabels" (dict "ctx" . "component" "tika") | nindent 8 }}
+    toPorts:
+    - ports:
+      - port: "9998"
+        protocol: TCP
+  - toEndpoints:
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: {{ $ns }}
+        {{- include "paperless-ngx.selectorLabels" (dict "ctx" . "component" "gotenberg") | nindent 8 }}
+    toPorts:
+    - ports:
+      - port: "3000"
+        protocol: TCP
+  {{- end }}
+  {{- if $np.database.namespace }}
+  - toEndpoints:
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: {{ $np.database.namespace }}
+        {{- with $np.database.matchLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    toPorts:
+    - ports:
+      - port: {{ .Values.database.port | quote }}
+        protocol: TCP
+  {{- end }}
+  {{- if and .Values.oidc.enabled $np.identityProvider.namespace }}
+  - toEndpoints:
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: {{ $np.identityProvider.namespace }}
+        {{- with $np.identityProvider.matchLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    toPorts:
+    - ports:
+      - port: {{ $np.identityProvider.port | quote }}
+        protocol: TCP
+  {{- end }}
+  {{- with $np.extraEgress }}
+  {{- toYaml . | nindent 2 }}
+  {{- end }}
+{{- if .Values.valkey.enabled }}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: {{ $fullname }}-valkey
+  namespace: {{ $ns }}
+spec:
+  endpointSelector:
+    matchLabels:
+      {{- include "paperless-ngx.selectorLabels" (dict "ctx" . "component" "valkey") | nindent 6 }}
+  ingress:
+  - fromEndpoints:
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: {{ $ns }}
+        {{- include "paperless-ngx.selectorLabels" (dict "ctx" . "component" "paperless") | nindent 8 }}
+    toPorts:
+    - ports:
+      - port: "6379"
+        protocol: TCP
+{{- end }}
+{{- if include "paperless-ngx.tikaActive" . }}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: {{ $fullname }}-tika
+  namespace: {{ $ns }}
+spec:
+  endpointSelector:
+    matchLabels:
+      {{- include "paperless-ngx.selectorLabels" (dict "ctx" . "component" "tika") | nindent 6 }}
+  ingress:
+  - fromEndpoints:
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: {{ $ns }}
+        {{- include "paperless-ngx.selectorLabels" (dict "ctx" . "component" "paperless") | nindent 8 }}
+    toPorts:
+    - ports:
+      - port: "9998"
+        protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: {{ $fullname }}-gotenberg
+  namespace: {{ $ns }}
+spec:
+  endpointSelector:
+    matchLabels:
+      {{- include "paperless-ngx.selectorLabels" (dict "ctx" . "component" "gotenberg") | nindent 6 }}
+  ingress:
+  - fromEndpoints:
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: {{ $ns }}
+        {{- include "paperless-ngx.selectorLabels" (dict "ctx" . "component" "paperless") | nindent 8 }}
+    toPorts:
+    - ports:
+      - port: "3000"
+        protocol: TCP
+{{- end }}
+{{- if .Values.export.enabled }}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: {{ $fullname }}-export
+  namespace: {{ $ns }}
+spec:
+  endpointSelector:
+    matchLabels:
+      {{- include "paperless-ngx.selectorLabels" (dict "ctx" . "component" "export") | nindent 6 }}
+  egress:
+  {{- if $np.database.namespace }}
+  - toEndpoints:
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: {{ $np.database.namespace }}
+        {{- with $np.database.matchLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    toPorts:
+    - ports:
+      - port: {{ .Values.database.port | quote }}
+        protocol: TCP
+  {{- end }}
+  # restic -> object storage
+  - toEntities:
+    - world
+    toPorts:
+    - ports:
+      - port: "443"
+        protocol: TCP
+{{- end }}
+{{- end }}

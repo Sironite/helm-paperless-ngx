@@ -1,0 +1,114 @@
+# Realistic example with every feature enabled. Hostnames and secret store
+# names are placeholders.
+config:
+  url: https://paperless.example.com
+  timeZone: Europe/Amsterdam
+  ocrLanguage: nld+eng
+
+image:
+  # Derived image with extra Tesseract data (rootless pods cannot install it at start).
+  repository: ghcr.io/example/paperless-ngx
+  tag: 3.6.3-nld
+
+namespace:
+  labels:
+    gateway.example.com/app-gateway: "true"
+
+database:
+  host: postgres-rw.postgres.svc.cluster.local
+  name: paperless
+  options: sslmode=require
+
+oidc:
+  enabled: true
+  disableRegularLogin: false
+
+# PAPERLESS_SECRET_KEY, PAPERLESS_DBUSER, PAPERLESS_DBPASS and PAPERLESS_SOCIALACCOUNT_PROVIDERS.
+existingSecrets:
+  - paperless-db
+  - paperless-secrets
+  - paperless-oidc
+
+extraEnv:
+  - name: PAPERLESS_CONSUMER_RECURSIVE
+    value: "true"
+
+persistence:
+  media:
+    size: 50Gi
+    storageClassName: fast
+
+tika:
+  enabled: true
+gotenberg:
+  enabled: true
+
+httpRoute:
+  enabled: true
+  hostname: paperless.example.com
+  gateway:
+    name: app-gateway
+    namespace: gateway
+    sectionName: https
+
+externalSecrets:
+  enabled: true
+  items:
+    - name: paperless-db
+      secretStoreRef: my-secret-store
+      data:
+        - secretKey: PAPERLESS_DBUSER
+          remoteKey: paperless-db
+          remoteProperty: username
+        - secretKey: PAPERLESS_DBPASS
+          remoteKey: paperless-db
+          remoteProperty: password
+    - name: paperless-secrets
+      secretStoreRef: my-secret-store
+      data:
+        - secretKey: PAPERLESS_SECRET_KEY
+          remoteKey: paperless
+          remoteProperty: secret_key
+    - name: paperless-oidc
+      secretStoreRef: my-secret-store
+      data:
+        - secretKey: clientId
+          remoteKey: paperless-oidc
+          remoteProperty: client_id
+        - secretKey: clientSecret
+          remoteKey: paperless-oidc
+          remoteProperty: client_secret
+      template:
+        PAPERLESS_SOCIALACCOUNT_PROVIDERS: >-
+          {"openid_connect":{"OAUTH_PKCE_ENABLED":true,"APPS":[{"provider_id":"sso","name":"SSO","client_id":"{{ .clientId }}","secret":"{{ .clientSecret }}","settings":{"server_url":"https://sso.example.com/application/o/paperless/"}}]}}
+    - name: paperless-export
+      secretStoreRef: my-secret-store
+      data:
+        - secretKey: RESTIC_PASSWORD
+          remoteKey: paperless-export
+          remoteProperty: restic_password
+        - secretKey: AWS_ACCESS_KEY_ID
+          remoteKey: s3
+          remoteProperty: access_key
+        - secretKey: AWS_SECRET_ACCESS_KEY
+          remoteKey: s3
+          remoteProperty: secret_key
+
+export:
+  enabled: true
+  existingSecret: paperless-export
+  repository: s3:https://s3.example.com/bucket/paperless-export
+
+networkPolicy:
+  cilium:
+    enabled: true
+    database:
+      namespace: postgres
+      matchLabels:
+        cnpg.io/cluster: postgres
+    identityProvider:
+      namespace: authentik
+      matchLabels:
+        app.kubernetes.io/name: authentik
+        app.kubernetes.io/component: server
+      port: 9443

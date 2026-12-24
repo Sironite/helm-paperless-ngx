@@ -1,0 +1,267 @@
+# -- Paperless-ngx container image. Use a derived image when you need extra OCR languages in a rootless pod.
+image:
+  # -- Image repository.
+  repository: ghcr.io/paperless-ngx/paperless-ngx
+  # -- Image tag. Defaults to `Chart.appVersion` when empty.
+  tag: ""
+  # -- Image pull policy.
+  pullPolicy: IfNotPresent
+
+# -- Override the chart name used in resource names and labels.
+nameOverride: ""
+# -- Override the full resource name prefix.
+fullnameOverride: ""
+
+# -- Create the Namespace (with Pod Security labels) as part of the release.
+namespace:
+  # -- Render the Namespace resource.
+  create: true
+  # -- Extra labels merged onto the Namespace, e.g. a gateway selector label.
+  labels: {}
+
+# -- Core Paperless-ngx settings.
+config:
+  # -- Public URL, without trailing slash (`PAPERLESS_URL`). Required for CSRF and CORS behind a reverse proxy.
+  url: ""
+  # -- Time zone (`PAPERLESS_TIME_ZONE`).
+  timeZone: UTC
+  # -- OCR languages, `+`-separated Tesseract codes (`PAPERLESS_OCR_LANGUAGE`). The default image ships eng, deu, fra, ita and spa only.
+  ocrLanguage: eng
+  # -- Trust `X-Forwarded-Proto` and `X-Forwarded-Host` from the reverse proxy in front of Paperless.
+  behindProxy: true
+  # -- Celery task workers (`PAPERLESS_TASK_WORKERS`).
+  taskWorkers: 1
+  # -- Threads per task worker (`PAPERLESS_THREADS_PER_WORKER`).
+  threadsPerWorker: 2
+  # -- Web server workers (`PAPERLESS_WEBSERVER_WORKERS`).
+  webserverWorkers: 1
+
+# -- PostgreSQL connection. Credentials (`PAPERLESS_DBUSER`, `PAPERLESS_DBPASS`) come from `existingSecrets`.
+database:
+  # -- Database host (`PAPERLESS_DBHOST`).
+  host: ""
+  # -- Database port (`PAPERLESS_DBPORT`).
+  port: 5432
+  # -- Database name (`PAPERLESS_DBNAME`).
+  name: paperless
+  # -- Driver options (`PAPERLESS_DB_OPTIONS`), e.g. `sslmode=require`.
+  options: ""
+
+# -- OpenID Connect login through django-allauth.
+oidc:
+  # -- Enable the OIDC app (`PAPERLESS_APPS`) and auto sign-up. The provider JSON itself (`PAPERLESS_SOCIALACCOUNT_PROVIDERS`) must come from `existingSecrets` because it holds the client secret.
+  enabled: false
+  # -- Turn off the username and password form (`PAPERLESS_DISABLE_REGULAR_LOGIN`). Enable only after OIDC login works. Does not cover the Django admin.
+  disableRegularLogin: false
+
+# -- Extra environment variables for the Paperless container, as a list of `name`/`value` pairs.
+extraEnv: []
+
+# -- Names of existing Secrets whose keys are all injected as environment variables (`envFrom`).
+# Typically `PAPERLESS_SECRET_KEY`, `PAPERLESS_DBUSER`, `PAPERLESS_DBPASS` and the OIDC provider JSON.
+existingSecrets: []
+
+# -- Resource requests and limits for the Paperless container.
+resources:
+  requests:
+    cpu: 500m
+    memory: 1Gi
+  limits:
+    memory: 3Gi
+
+# -- User and group the pod runs as. Paperless runs rootless with a plain UID/GID.
+podSecurity:
+  # -- Run as this user.
+  runAsUser: 1000
+  # -- Run as this group, and use it as fsGroup for the volumes.
+  runAsGroup: 1000
+
+# -- Kubernetes Service in front of Paperless.
+service:
+  # -- Service type.
+  type: ClusterIP
+  # -- Service port.
+  port: 80
+  # -- Annotations merged onto the Service.
+  annotations: {}
+
+# -- Persistent volumes. Mounted at `/usr/src/paperless/{data,media,consume,export}`.
+persistence:
+  data:
+    # -- Create the PersistentVolumeClaim.
+    enabled: true
+    # -- Use this existing claim instead of creating one.
+    existingClaim: ""
+    # -- Storage size.
+    size: 5Gi
+    # -- StorageClass name. Defaults to the cluster default when empty.
+    storageClassName: ""
+  media:
+    # -- Create the PersistentVolumeClaim.
+    enabled: true
+    # -- Use this existing claim instead of creating one.
+    existingClaim: ""
+    # -- Storage size.
+    size: 20Gi
+    # -- StorageClass name. Defaults to the cluster default when empty.
+    storageClassName: ""
+  consume:
+    # -- Create the PersistentVolumeClaim.
+    enabled: true
+    # -- Use this existing claim instead of creating one.
+    existingClaim: ""
+    # -- Storage size.
+    size: 2Gi
+    # -- StorageClass name. Defaults to the cluster default when empty.
+    storageClassName: ""
+  export:
+    # -- Create the PersistentVolumeClaim. Needed by the export CronJob.
+    enabled: true
+    # -- Use this existing claim instead of creating one.
+    existingClaim: ""
+    # -- Storage size. Must hold a full export of the archive.
+    size: 20Gi
+    # -- StorageClass name. Defaults to the cluster default when empty.
+    storageClassName: ""
+
+# -- Valkey (Redis-compatible) task broker, one replica, no persistence.
+valkey:
+  # -- Deploy Valkey. When false, point Paperless at your own broker with `extraEnv` (`PAPERLESS_REDIS`).
+  enabled: true
+  image:
+    # -- Image repository.
+    repository: docker.io/valkey/valkey
+    # -- Image tag.
+    tag: 8-alpine
+    # -- Image pull policy.
+    pullPolicy: IfNotPresent
+  # -- Resource requests and limits.
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+
+# -- Apache Tika, text extraction for Office documents and e-mail. Needs Gotenberg as well.
+tika:
+  # -- Deploy Tika.
+  enabled: false
+  image:
+    # -- Image repository.
+    repository: docker.io/apache/tika
+    # -- Image tag.
+    tag: 3.3.1.0
+    # -- Image pull policy.
+    pullPolicy: IfNotPresent
+  # -- Resource requests and limits.
+  resources:
+    requests:
+      cpu: 100m
+      memory: 512Mi
+    limits:
+      memory: 1Gi
+
+# -- Gotenberg, converts Office documents and e-mail to PDF. Needs Tika as well.
+gotenberg:
+  # -- Deploy Gotenberg.
+  enabled: false
+  image:
+    # -- Image repository.
+    repository: docker.io/gotenberg/gotenberg
+    # -- Image tag.
+    tag: "8.38"
+    # -- Image pull policy.
+    pullPolicy: IfNotPresent
+  # -- Resource requests and limits.
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 1Gi
+
+# -- Gateway API HTTPRoute for Paperless.
+httpRoute:
+  # -- Render the HTTPRoute.
+  enabled: false
+  # -- Hostname served by the route.
+  hostname: ""
+  # -- Gateway to attach to.
+  gateway:
+    # -- Gateway name.
+    name: ""
+    # -- Gateway namespace.
+    namespace: ""
+    # -- Listener name (`sectionName`).
+    sectionName: ""
+  # -- Path prefixes that are redirected to `/` instead of reaching Paperless. `/admin` is not covered by `oidc.disableRegularLogin`, so block it here.
+  redirectPaths:
+    - /admin
+
+# -- ExternalSecret resources (External Secrets Operator).
+externalSecrets:
+  # -- Render the ExternalSecrets.
+  enabled: false
+  # -- Secrets to create. Each item maps 1Password-style `remoteKey`/`remoteProperty` pairs onto Secret keys. `template` (optional) renders extra keys from the fetched values, e.g. `{"KEY": "{{ .clientId }}"}`.
+  items: []
+  # items:
+  #   - name: paperless-secrets
+  #     secretStoreRef: my-secret-store
+  #     data:
+  #       - secretKey: PAPERLESS_SECRET_KEY
+  #         remoteKey: paperless
+  #         remoteProperty: secret_key
+
+# -- Weekly full export (`document_exporter`) pushed to an encrypted restic repository.
+export:
+  # -- Render the CronJob.
+  enabled: false
+  # -- Cron schedule.
+  schedule: "0 3 * * 0"
+  # -- Name of an existing Secret with the restic environment: `RESTIC_PASSWORD` plus the S3 credentials (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`).
+  existingSecret: ""
+  # -- Restic repository URL, e.g. `s3:https://s3.example.com/bucket/paperless-export`.
+  repository: ""
+  # -- Weekly snapshots to keep.
+  keepWeekly: 8
+  image:
+    # -- Restic image repository.
+    repository: docker.io/restic/restic
+    # -- Restic image tag.
+    tag: 0.20.0
+    # -- Image pull policy.
+    pullPolicy: IfNotPresent
+  # -- Resource requests and limits for the exporter and restic containers.
+  resources:
+    requests:
+      cpu: 200m
+      memory: 512Mi
+    limits:
+      memory: 2Gi
+
+# -- NetworkPolicy configuration.
+networkPolicy:
+  cilium:
+    # -- Render CiliumNetworkPolicy resources (default deny for the namespace plus one policy per workload). Requires [Cilium CNI](https://cilium.io).
+    enabled: false
+    # -- Also render a namespace-wide default-deny policy (DNS egress stays open). Turn off when other workloads share the namespace.
+    defaultDeny: true
+    # -- Endpoint labels of the PostgreSQL pods Paperless may reach on port 5432. The namespace label is added from `database.namespace`.
+    database:
+      # -- Namespace of the PostgreSQL pods.
+      namespace: ""
+      # -- Labels that select the PostgreSQL pods.
+      matchLabels: {}
+    # -- Identity provider (OIDC) Paperless may reach, as a Cilium endpoint selector plus the container port.
+    identityProvider:
+      # -- Namespace of the identity provider pods.
+      namespace: ""
+      # -- Labels that select the identity provider pods.
+      matchLabels: {}
+      # -- Container port (Cilium enforces after DNAT).
+      port: 443
+    # -- Extra ingress rules for the Paperless pod.
+    extraIngress: []
+    # -- Extra egress rules for the Paperless pod.
+    extraEgress: []

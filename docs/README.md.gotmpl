@@ -1,0 +1,55 @@
+{{ template "chart.header" . }}
+
+[![Artifact Hub](https://img.shields.io/endpoint?url=https://artifacthub.io/badge/repository/helm-paperless-ngx)](https://artifacthub.io/packages/search?repo=helm-paperless-ngx)
+[![Version: {{ .Version }}](https://img.shields.io/badge/Version-{{ .Version }}-informational?style=flat-square)](https://github.com/Sironite/helm-paperless-ngx/releases/tag/paperless-ngx-v{{ .Version }}) ![Type: {{ .Type }}](https://img.shields.io/badge/Type-{{ .Type }}-informational?style=flat-square) [![AppVersion: {{ .AppVersion }}](https://img.shields.io/badge/AppVersion-{{ .AppVersion }}-informational?style=flat-square)](https://github.com/paperless-ngx/paperless-ngx/releases/tag/v{{ .AppVersion }})
+
+{{ template "chart.description" . }}
+
+This chart deploys [Paperless-ngx](https://docs.paperless-ngx.com) as a single `Recreate` Deployment
+with persistent volumes for data, media, consume and export. It needs an external PostgreSQL database.
+Valkey (task broker), Tika and Gotenberg (Office and e-mail support), an HTTPRoute, ExternalSecrets,
+Cilium network policies and an encrypted weekly export are optional.
+
+## Usage
+
+**Helm repo (GitHub Pages):**
+
+```bash
+helm repo add sironite https://sironite.github.io/helm-paperless-ngx
+helm repo update
+helm install paperless sironite/paperless-ngx \
+  --namespace documents --create-namespace \
+  -f my-values.yaml
+```
+
+**OCI (GHCR):**
+
+```bash
+helm install paperless oci://ghcr.io/sironite/paperless-ngx \
+  --version {{ template "chart.version" . }} \
+  --namespace documents --create-namespace \
+  -f my-values.yaml
+```
+
+See [`values.yaml.example`](values.yaml.example) for a configuration with every feature enabled.
+
+## Things that matter
+
+- **PostgreSQL must be set explicitly.** The chart always sets `PAPERLESS_DBENGINE=postgresql`;
+  set `database.host` and put `PAPERLESS_DBUSER` / `PAPERLESS_DBPASS` in a Secret listed in `existingSecrets`.
+- **Service links are off.** A Service named like the release would otherwise inject `PAPERLESS_PORT`
+  into the pod, which breaks startup.
+- **Rootless.** The pod runs as a plain UID/GID (default 1000). Upstream cannot install extra OCR
+  languages (`PAPERLESS_OCR_LANGUAGES`) rootless, so build a derived image that contains the Tesseract
+  data and set `image.repository` / `image.tag` and `config.ocrLanguage`.
+- **OIDC.** `oidc.enabled` activates the allauth OpenID Connect app. The provider JSON holds the client
+  secret, so supply `PAPERLESS_SOCIALACCOUNT_PROVIDERS` through a Secret (the `externalSecrets` template
+  support builds it from fetched values). Turn `oidc.disableRegularLogin` on only after OIDC login works.
+- **The Django admin stays reachable.** `PAPERLESS_DISABLE_REGULAR_LOGIN` does not cover `/admin/`.
+  `httpRoute.redirectPaths` redirects it to `/`; use `kubectl exec` and `manage.py` for break-glass access.
+- **Export and restore.** The export CronJob runs `document_exporter` and stores the result in a restic
+  repository (encrypted and deduplicated). It runs on the same node as Paperless because the volumes are
+  ReadWriteOnce. Restore with `restic restore latest --target /usr/src/paperless/export` followed by
+  `document_importer ../export` in an empty Paperless of the same version.
+
+{{ template "chart.valuesSection" . }}
