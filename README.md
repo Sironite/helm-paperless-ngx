@@ -1,7 +1,7 @@
 # paperless-ngx
 
 [![Artifact Hub](https://img.shields.io/endpoint?url=https://artifacthub.io/badge/repository/helm-paperless-ngx)](https://artifacthub.io/packages/search?repo=helm-paperless-ngx)
-[![Version: 0.1.0](https://img.shields.io/badge/Version-0.1.0-informational?style=flat-square)](https://github.com/Sironite/helm-paperless-ngx/releases/tag/paperless-ngx-v0.1.0) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) [![AppVersion: 3.6.3](https://img.shields.io/badge/AppVersion-3.6.3-informational?style=flat-square)](https://github.com/paperless-ngx/paperless-ngx/releases/tag/v3.6.3)
+[![Version: 1.0.0](https://img.shields.io/badge/Version-1.0.0-informational?style=flat-square)](https://github.com/Sironite/helm-paperless-ngx/releases/tag/paperless-ngx-v1.0.0) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) [![AppVersion: 3.6.3](https://img.shields.io/badge/AppVersion-3.6.3-informational?style=flat-square)](https://github.com/paperless-ngx/paperless-ngx/releases/tag/v3.6.3)
 
 Paperless-ngx document archive on Kubernetes — with optional Valkey, Tika, Gotenberg, OIDC login and an encrypted weekly export
 
@@ -26,7 +26,7 @@ helm install paperless sironite/paperless-ngx \
 
 ```bash
 helm install paperless oci://ghcr.io/sironite/paperless-ngx \
-  --version 0.1.0 \
+  --version 1.0.0 \
   --namespace documents --create-namespace \
   -f my-values.yaml
 ```
