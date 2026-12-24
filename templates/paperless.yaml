@@ -43,17 +43,25 @@ spec:
             drop: [ALL]
         resources:
           {{- toYaml .Values.resources | nindent 10 }}
+        # Probes send Host: localhost. With PAPERLESS_URL set, Django only accepts
+        # that hostname and loopback names, so the pod IP would get a 400.
         # The first start runs the database migrations, which can take minutes.
         startupProbe:
           httpGet:
             path: /
             port: http
+            httpHeaders:
+            - name: Host
+              value: localhost
           periodSeconds: 10
           failureThreshold: 90
         livenessProbe:
           httpGet:
             path: /
             port: http
+            httpHeaders:
+            - name: Host
+              value: localhost
           periodSeconds: 30
           timeoutSeconds: 5
           failureThreshold: 3
@@ -61,6 +69,9 @@ spec:
           httpGet:
             path: /
             port: http
+            httpHeaders:
+            - name: Host
+              value: localhost
           periodSeconds: 10
           timeoutSeconds: 5
           failureThreshold: 3

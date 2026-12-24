@@ -80,7 +80,7 @@ externalSecrets:
           remoteProperty: client_secret
       template:
         PAPERLESS_SOCIALACCOUNT_PROVIDERS: >-
-          {"openid_connect":{"OAUTH_PKCE_ENABLED":true,"APPS":[{"provider_id":"sso","name":"SSO","client_id":"{{ .clientId }}","secret":"{{ .clientSecret }}","settings":{"server_url":"https://sso.example.com/application/o/paperless/"}}]}}
+          {"openid_connect":{"OAUTH_PKCE_ENABLED":true,"APPS":[{"provider_id":"sso","name":"SSO","client_id":"{{ .clientId }}","secret":"{{ .clientSecret }}","settings":{"server_url":"https://sso.example.com/application/o/paperless/.well-known/openid-configuration"}}]}}
     - name: paperless-export
       secretStoreRef: my-secret-store
       data:
