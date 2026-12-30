@@ -170,7 +170,7 @@ gotenberg:
     # -- Image repository.
     repository: docker.io/gotenberg/gotenberg
     # -- Image tag.
-    tag: "8.38"
+    tag: "8.40"
     # -- Image pull policy.
     pullPolicy: IfNotPresent
   # -- Resource requests and limits.
