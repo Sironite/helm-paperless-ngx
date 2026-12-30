@@ -151,7 +151,7 @@ tika:
     # -- Image repository.
     repository: docker.io/apache/tika
     # -- Image tag.
-    tag: 3.3.1.0
+    tag: 3.4.0.0
     # -- Image pull policy.
     pullPolicy: IfNotPresent
   # -- Resource requests and limits.
