@@ -1,7 +1,7 @@
 # paperless-ngx
 
 [![Artifact Hub](https://img.shields.io/endpoint?url=https://artifacthub.io/badge/repository/helm-paperless-ngx)](https://artifacthub.io/packages/search?repo=helm-paperless-ngx)
-[![Version: 1.0.1](https://img.shields.io/badge/Version-1.0.1-informational?style=flat-square)](https://github.com/Sironite/helm-paperless-ngx/releases/tag/paperless-ngx-v1.0.1) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) [![AppVersion: 3.6.3](https://img.shields.io/badge/AppVersion-3.6.3-informational?style=flat-square)](https://github.com/paperless-ngx/paperless-ngx/releases/tag/v3.6.3)
+[![Version: 1.1.0](https://img.shields.io/badge/Version-1.1.0-informational?style=flat-square)](https://github.com/Sironite/helm-paperless-ngx/releases/tag/paperless-ngx-v1.1.0) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) [![AppVersion: 3.6.3](https://img.shields.io/badge/AppVersion-3.6.3-informational?style=flat-square)](https://github.com/paperless-ngx/paperless-ngx/releases/tag/v3.6.3)
 
 Paperless-ngx document archive on Kubernetes — with optional Valkey, Tika, Gotenberg, OIDC login and an encrypted weekly export
 
@@ -26,7 +26,7 @@ helm install paperless sironite/paperless-ngx \
 
 ```bash
 helm install paperless oci://ghcr.io/sironite/paperless-ngx \
-  --version 1.0.1 \
+  --version 1.1.0 \
   --namespace documents --create-namespace \
   -f my-values.yaml
 ```
@@ -85,11 +85,11 @@ See [`values.yaml.example`](values.yaml.example) for a configuration with every 
 | externalSecrets.items | list | `[]` | Secrets to create. Each item maps 1Password-style `remoteKey`/`remoteProperty` pairs onto Secret keys. `template` (optional) renders extra keys from the fetched values, e.g. `{"KEY": "{{ .clientId }}"}`. |
 | extraEnv | list | `[]` | Extra environment variables for the Paperless container, as a list of `name`/`value` pairs. |
 | fullnameOverride | string | `""` | Override the full resource name prefix. |
-| gotenberg | object | `{"enabled":false,"image":{"pullPolicy":"IfNotPresent","repository":"docker.io/gotenberg/gotenberg","tag":"8.38"},"resources":{"limits":{"memory":"1Gi"},"requests":{"cpu":"100m","memory":"256Mi"}}}` | Gotenberg, converts Office documents and e-mail to PDF. Needs Tika as well. |
+| gotenberg | object | `{"enabled":false,"image":{"pullPolicy":"IfNotPresent","repository":"docker.io/gotenberg/gotenberg","tag":"8.40"},"resources":{"limits":{"memory":"1Gi"},"requests":{"cpu":"100m","memory":"256Mi"}}}` | Gotenberg, converts Office documents and e-mail to PDF. Needs Tika as well. |
 | gotenberg.enabled | bool | `false` | Deploy Gotenberg. |
 | gotenberg.image.pullPolicy | string | `"IfNotPresent"` | Image pull policy. |
 | gotenberg.image.repository | string | `"docker.io/gotenberg/gotenberg"` | Image repository. |
-| gotenberg.image.tag | string | `"8.38"` | Image tag. |
+| gotenberg.image.tag | string | `"8.40"` | Image tag. |
 | gotenberg.resources | object | `{"limits":{"memory":"1Gi"},"requests":{"cpu":"100m","memory":"256Mi"}}` | Resource requests and limits. |
 | httpRoute | object | `{"enabled":false,"gateway":{"name":"","namespace":"","sectionName":""},"hostname":"","redirectPaths":["/admin"]}` | Gateway API HTTPRoute for Paperless. |
 | httpRoute.enabled | bool | `false` | Render the HTTPRoute. |
@@ -147,11 +147,11 @@ See [`values.yaml.example`](values.yaml.example) for a configuration with every 
 | service.annotations | object | `{}` | Annotations merged onto the Service. |
 | service.port | int | `80` | Service port. |
 | service.type | string | `"ClusterIP"` | Service type. |
-| tika | object | `{"enabled":false,"image":{"pullPolicy":"IfNotPresent","repository":"docker.io/apache/tika","tag":"3.3.1.0"},"resources":{"limits":{"memory":"1Gi"},"requests":{"cpu":"100m","memory":"512Mi"}}}` | Apache Tika, text extraction for Office documents and e-mail. Needs Gotenberg as well. |
+| tika | object | `{"enabled":false,"image":{"pullPolicy":"IfNotPresent","repository":"docker.io/apache/tika","tag":"3.4.0.0"},"resources":{"limits":{"memory":"1Gi"},"requests":{"cpu":"100m","memory":"512Mi"}}}` | Apache Tika, text extraction for Office documents and e-mail. Needs Gotenberg as well. |
 | tika.enabled | bool | `false` | Deploy Tika. |
 | tika.image.pullPolicy | string | `"IfNotPresent"` | Image pull policy. |
 | tika.image.repository | string | `"docker.io/apache/tika"` | Image repository. |
-| tika.image.tag | string | `"3.3.1.0"` | Image tag. |
+| tika.image.tag | string | `"3.4.0.0"` | Image tag. |
 | tika.resources | object | `{"limits":{"memory":"1Gi"},"requests":{"cpu":"100m","memory":"512Mi"}}` | Resource requests and limits. |
 | valkey | object | `{"enabled":true,"image":{"pullPolicy":"IfNotPresent","repository":"docker.io/valkey/valkey","tag":"8-alpine"},"resources":{"limits":{"memory":"256Mi"},"requests":{"cpu":"50m","memory":"64Mi"}}}` | Valkey (Redis-compatible) task broker, one replica, no persistence. |
 | valkey.enabled | bool | `true` | Deploy Valkey. When false, point Paperless at your own broker with `extraEnv` (`PAPERLESS_REDIS`). |
