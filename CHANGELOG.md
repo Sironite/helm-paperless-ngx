@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.0.0](https://github.com/Sironite/helm-paperless-ngx/compare/paperless-ngx-v1.1.0...paperless-ngx-v2.0.0) (2026-12-30)
+
+
+### ⚠ BREAKING CHANGES
+
+* **deps:** update docker.io/gotenberg/gotenberg docker tag to v9 ([#7](https://github.com/Sironite/helm-paperless-ngx/issues/7))
+* **deps:** update docker.io/valkey/valkey docker tag to v9 ([#8](https://github.com/Sironite/helm-paperless-ngx/issues/8))
+
+### Features
+
+* **deps:** update docker.io/gotenberg/gotenberg docker tag to v9 ([#7](https://github.com/Sironite/helm-paperless-ngx/issues/7)) ([7c779d5](https://github.com/Sironite/helm-paperless-ngx/commit/7c779d52bb21be4e4810f95aa4f74a35207c16be))
+* **deps:** update docker.io/valkey/valkey docker tag to v9 ([#8](https://github.com/Sironite/helm-paperless-ngx/issues/8)) ([16633b8](https://github.com/Sironite/helm-paperless-ngx/commit/16633b8c15ef4412d9fcb659b3d72e12d1f82ba8))
+
 ## [1.1.0](https://github.com/Sironite/helm-paperless-ngx/compare/paperless-ngx-v1.0.1...paperless-ngx-v1.1.0) (2026-12-30)
 
 
